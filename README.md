@@ -1,49 +1,42 @@
-# Answering SQL Queries under Differential Privacy with R2T
+# Differential Privacy with R2T
 
-This repository evaluates R2T on synthetic TPC-H data at scale factor 0.5. Both notebooks include saved outputs from a repeat run. Open them directly to inspect the results.
+HKUST IP
 
-| File | Contents |
-| --- | --- |
-| [prepare_queries.py](prepare_queries.py) | SQLite import, foreign-key checks and query contribution exports |
-| [r2t_formal_experiments.ipynb](r2t_formal_experiments.ipynb) | Truncation curves, privacy budgets, serial runtime and sensitivity to the global bound |
-| [r2t_parallel_early_stop.ipynb](r2t_parallel_early_stop.ipynb) | Four solver configurations, paired correctness checks and speedups |
+This project implements Race-to-the-Top (R2T) to answer multi-table SQL queries under differential privacy. It evaluates query accuracy and runtime on synthetic TPC-H data at scale factor 0.5.
 
-## Queries
+# Introduction
 
-QA counts line items from 1995 orders received after their commit date. It protects customers. QB sums discounted revenue from 1995 orders for parts whose type ends in BRASS. It protects both customers and suppliers.
+The experiments cover two queries on orders placed in 1995. Query A counts line items received after the commit date. Query B sums discounted revenue for parts whose type ends in BRASS. Query A protects customers, while Query B protects both customers and suppliers.
 
-The public domain assumptions limit each protected entity to 10,000 qualifying line items and each QB contribution to 100,000 currency units. The baseline sensitivity bounds are therefore 10⁴ and 10⁹. The notebooks use fixed seeds and display exact aggregates for synthetic-data research.
+We examine how the privacy budget ε and the global sensitivity bound G affect query accuracy. We also compare serial and parallel solving and measure the effect of early stopping.
 
-## Reproduction
+# Experimental Environment
 
-The saved run used Python 3.8.10 on Linux. The requirements file records the five numerical and monitoring packages used by the notebooks. Use a Jupyter environment with a compatible Python kernel and install the packages in that environment.
+- Ubuntu 22.04 LTS
+- Python 3.8.10 and Jupyter Notebook
+- SQLite 3.36.0
+- SciPy 1.10.1 with the HiGHS solver
 
-1. Generate TPC-H tables using DBGEN at SF = 0.5. Place `customer.tbl`, `supplier.tbl`, `orders.tbl`, `lineitem.tbl` and `part.tbl` under `data/sf0.5/`.
-2. From the repository root, run the commands below. The preparation script requires a new or empty output directory. Skip preparation if the five prepared inputs already exist.
+# Experiment Steps
+
+**Step 1.** Install the dependencies from the project root.
 
 ```bash
 python -m pip install -r requirements.txt
+```
+
+**Step 2.** Generate TPC-H data using DBGEN with `dbgen -s 0.5`. Place the generated `.tbl` files in `data/sf0.5/`.
+
+**Step 3.** Import the data into SQLite and export the query inputs to a new or empty directory.
+
+```bash
 python prepare_queries.py --data-dir data/sf0.5 --output-dir runs/sf0.5
 ```
 
-3. In the notebooks, change `PROJECT_DIR` and `ROOT` from the original server path to the absolute path of your project root. Both read `summary.json`, two SQL files and two contribution CSV files from `runs/sf0.5/`. The worker scripts are embedded in the notebooks.
-4. Run each notebook from top to bottom. Outputs are written to timestamped subdirectories of `experiments/`. Section 7 of the formal notebook can also run independently in a fresh kernel using the archived LP curves. Its saved output used the curves from the current run.
+**Step 4.** Set `PROJECT_DIR` in `r2t_formal_experiments.ipynb` and `ROOT` in `r2t_parallel_early_stop.ipynb` to the absolute path of your project folder.
 
-## Results
+**Step 5.** Run `r2t_formal_experiments.ipynb` to evaluate query accuracy across five privacy budgets and three sensitivity bounds per query, then review the serial runtime measurements.
 
-At ε = 0.8 and β = 0.1, the mean relative errors over 100 trials were 1.35% for QA and 7.76% for QB. At 100 times the baseline bound, median relative errors were 1.56% and 9.80%. The QA mean reached 17.50% because of outliers. Section 5 reports relative errors as fractions and Section 7 reports percentages.
+**Step 6.** Run `r2t_parallel_early_stop.ipynb` to compare the four solver configurations and verify that they produce the same R2T estimate in each trial.
 
-### Timing comparison
-
-The report and the saved notebooks represent separate runs. Values below are mean times in seconds over three measured trials. The baseline benchmark in Table 3 excludes input loading. Table 4 includes worker initialization and scheduling. Compute speedups within Table 4 using measurements from the same run.
-
-| Measurement | QA report | QA rerun | QB report | QB rerun |
-| --- | ---: | ---: | ---: | ---: |
-| Table 3, serial benchmark | 3.75 | 5.11 | 14.49 | 19.04 |
-| Table 4, serial full solve | 3.95 | 4.90 | 13.43 | 17.39 |
-| Table 4, parallel full solve | 1.57 | 1.94 | 4.22 | 5.42 |
-| Table 4, staged without early stopping | 10.95 | 13.49 | 7.59 | 9.88 |
-| Table 4, staged with early stopping | 3.77 | 4.87 | 1.24 | 1.64 |
-
-Both runs favored parallel full solving for QA and staged early stopping for QB. Hardware, system load and scheduling can affect timings.
-
+Both notebooks include saved outputs from a repeat run. Runtime measurements may differ from those in the report.
