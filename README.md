@@ -39,4 +39,3 @@ python prepare_queries.py --data-dir data/sf0.5 --output-dir runs/sf0.5
 
 **Step 6.** Run `r2t_parallel_early_stop.ipynb` to compare the four solver configurations and verify that they produce the same R2T estimate in each trial.
 
-Both notebooks include saved outputs from a repeat run. Runtime measurements may differ from those in the report.
