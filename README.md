@@ -47,6 +47,3 @@ The report and the saved notebooks represent separate runs. Values below are mea
 
 Both runs favored parallel full solving for QA and staged early stopping for QB. Hardware, system load and scheduling can affect timings.
 
-## Reference
-
-Dong et al. [R2T: Instance-optimal Truncation for Differentially Private Query Evaluation with Foreign Keys](https://doi.org/10.1145/3514221.3517844). SIGMOD 2022.
